@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'">
+<title>カントクワリ｜定期テストの試験監督を公平に自動で割り当て</title>
+<meta name="description" content="定期テストの時間割・クラス・先生の都合を入れると、自分の教科のテスト中は外す・回数を均等に・同じクラスに偏らない・続けすぎないように試験監督を自動で割り当て。監督表と先生ごとの一覧を印刷。データは端末の中だけ。">
+<meta name="theme-color" content="#7a6a2f">
+<meta property="og:title" content="カントクワリ｜定期テストの試験監督を公平に自動で割り当て">
+<meta property="og:type" content="website">
+<meta property="og:description" content="定期テストの時間割・クラス・先生の都合を入れると、自分の教科のテスト中は外す・回数を均等に・同じクラスに偏らない・続けすぎないように試験監督を自動で割り当て。監督表と先生ごとの一覧を印刷。データは端末の中だけ。">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="カントクワリ">
+<style id="pagecss">@page{size:A4 portrait;margin:10mm}</style>
+<style>
+:root{--a:#7a6a2f}
+:root{
+  --bg:#f4f6f8; --card:#fff; --text:#1f2a30; --muted:#67757d; --line:#e0e6ea; --line2:#bccad2;
+  --a3:color-mix(in srgb,var(--a) 13%,#fff); --a2:color-mix(in srgb,var(--a) 78%,#000);
+  --r:#e0453a; --b:#2f6fd6; --o:#f08a24; --g:#22a06b;
+  --shadow:0 6px 24px rgba(20,40,60,.08); --rad:18px;
+  --font:ui-rounded,"Hiragino Maru Gothic ProN","Hiragino Sans","Zen Maru Gothic","Yu Gothic UI","Meiryo",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1417;--card:#181f23;--text:#e5ecef;--muted:#98a6ad;--line:#2a3439;--line2:#45535a;
+    --a3:color-mix(in srgb,var(--a) 22%,#181f23);--a2:color-mix(in srgb,var(--a) 60%,#fff);--shadow:0 6px 24px rgba(0,0,0,.4)}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hide{display:none!important}
+.wrap{max-width:1200px;margin:0 auto;padding:10px 14px calc(60px + env(safe-area-inset-bottom))}
+header.top{display:flex;align-items:center;gap:10px;padding:6px 2px 10px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:21px;cursor:pointer}
+.logo .ic{width:40px;height:40px;border-radius:12px;background:var(--a);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:900;flex:none;font-family:"Hiragino Sans",sans-serif}
+.logo small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+.hdr-r{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+nav.tabs{display:flex;gap:6px;margin:0 0 14px;overflow-x:auto;padding-bottom:2px}
+nav.tabs button{flex:none;padding:9px 15px;border-radius:999px;font-weight:800;background:var(--card);border:2px solid var(--line);color:var(--muted)}
+nav.tabs button.on{background:var(--a);border-color:var(--a);color:#fff}
+.card{background:var(--card);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px 18px;margin:0 0 14px;border:1px solid var(--line)}
+.card h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
+.card h2 .sub{font-size:12.5px;color:var(--muted);font-weight:700}
+.card h2 .r{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.card h3{font-size:15px;margin:14px 0 6px}
+.muted{color:var(--muted)}.small{font-size:13px}.b{font-weight:800}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lbl{font-weight:800;font-size:13.5px;margin:14px 0 6px}
+.lbl:first-child{margin-top:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:999px;font-weight:800;background:var(--a3);color:var(--a2);white-space:nowrap;transition:transform .12s}
+.btn:active{transform:scale(.96)}
+.btn.main{background:var(--a);color:#fff;box-shadow:0 8px 20px color-mix(in srgb,var(--a) 30%,transparent)}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--text)}
+.btn.sm{padding:6px 12px;font-size:13.5px}
+.btn.warn{background:var(--r);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:999px;background:var(--bg);font-size:14px;font-weight:800;border:2px solid var(--line);white-space:nowrap}
+.chip.on{background:var(--a);border-color:var(--a);color:#fff}
+.chip.sm{padding:3px 9px;font-size:12.5px}
+.seg{display:inline-flex;background:var(--bg);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap;border:1px solid var(--line)}
+.seg button{padding:6px 11px;border-radius:9px;font-weight:800;font-size:13.5px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--a2);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.inp{border:2px solid var(--line);border-radius:11px;padding:7px 10px;background:var(--card);min-width:0}
+.inp:focus{outline:none;border-color:var(--a)}
+.w100{width:100%}.w4{width:4.5em}.w6{width:6.5em}.w9{width:9.5em}.w12{width:13em}.w16{width:17em}
+input[type=date].inp{width:10.2em;padding:6px 6px}
+input[type=time].inp{width:7em;padding:6px 6px}
+textarea.inp{width:100%;min-height:110px;resize:vertical;line-height:1.6}
+.fld{display:block;margin:0 0 10px}
+.fld>span{display:block;font-weight:800;font-size:13px;margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.ck{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.ck input{width:18px;height:18px;accent-color:var(--a)}
+.xbtn{width:30px;height:30px;border-radius:50%;color:var(--muted);font-weight:900;flex:none}
+.xbtn:hover{background:#ffe3e7;color:var(--r)}
+.note{background:var(--a3);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;margin:0 0 12px}
+.warnbox{background:#fff3e0;color:#8a4b00;border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;margin:0 0 12px}
+@media (prefers-color-scheme:dark){.warnbox{background:#3a2a12;color:#ffcf8a}}
+.badge{display:inline-block;font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 6px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.badge.on{background:var(--a3);color:var(--a2);border-color:transparent}
+.tblw{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+table.t{border-collapse:collapse;width:100%;background:var(--card)}
+.t th,.t td{border:1px solid var(--line);padding:5px 8px;font-size:14px;vertical-align:middle}
+.t th{background:var(--bg);font-size:13px;text-align:left}
+.t td.n,.t th.n{text-align:center}
+.t input.inp{padding:4px 6px;border-radius:8px}
+.empty{padding:28px 10px;text-align:center;color:var(--muted);font-weight:700}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 14px}
+.stat>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font-size:24px;line-height:1.2}
+.stat span{font-size:12.5px;color:var(--muted);font-weight:800}
+footer{margin-top:20px;text-align:center}
+dialog{border:0;border-radius:20px;padding:0;max-width:min(640px,94vw);width:100%;background:var(--card);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,20,30,.45)}
+.dlg-h{padding:14px 18px;font-weight:900;font-size:17px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.dlg-b{padding:14px 18px;max-height:70vh;overflow:auto}
+.dlg-f{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,120px);background:#1f2a30;color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;transition:transform .25s;z-index:99;display:flex;gap:10px;align-items:center;max-width:92vw}
+#toast.on{transform:translate(-50%,0)}
+#toast button{color:#9ee7ff;font-weight:900}
+#print{display:none}
+@media print{
+  body{background:#fff}
+  .wrap,dialog,#toast{display:none!important}
+  #print{display:block;color:#000;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif}
+}
+@media (max-width:560px){.card{padding:14px 12px}.logo{font-size:19px}}
+
+/* ===== このアプリ ===== */
+.mg{border-collapse:collapse;background:var(--card);width:100%}
+.mg th,.mg td{border:1px solid var(--line);padding:3px 5px;font-size:13.5px;text-align:center;white-space:nowrap}
+.mg th{background:var(--bg);font-size:12.5px}
+.mg td.k{background:var(--bg);font-weight:800;text-align:left}
+.mg td select{border:1px solid transparent;background:transparent;border-radius:7px;padding:3px 2px;font-weight:800;max-width:8.5em}
+.mg td select:focus{border-color:var(--a);outline:none}
+.mg td.bad{background:#ffe6e4}
+@media (prefers-color-scheme:dark){.mg td.bad{background:#3d1714}}
+.mg td.sub{color:var(--muted);font-size:12px}
+.mg input.inp{padding:3px 6px;border-radius:7px;width:6.5em;text-align:center}
+.tlist .t{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tlist .t .nm{font-weight:800;min-width:7em}
+.ng{display:inline-grid;gap:2px}
+.ng button{width:28px;height:24px;border-radius:5px;background:var(--bg);border:1px solid var(--line);font-size:11px;font-weight:800;color:var(--muted)}
+.ng button.on{background:var(--r);border-color:var(--r);color:#fff}
+.ng .h{font-size:10.5px;color:var(--muted);font-weight:800;text-align:center}
+.lockb{font-size:12px;margin-left:2px}
+.cnt{display:inline-block;min-width:2.2em;text-align:center;border-radius:8px;padding:1px 6px;font-weight:900;background:var(--a3);color:var(--a2)}
+#print table{border-collapse:collapse;width:100%;font-size:10pt;margin:0 0 5mm}
+#print th,#print td{border:1px solid #444;padding:4px 5px;text-align:center}
+#print h1{font-size:14pt;margin:0 0 4mm}
+#print .tcard{border:1px solid #444;border-radius:3mm;padding:3mm 4mm;margin:0 0 3mm;page-break-inside:avoid;width:48%;display:inline-block;vertical-align:top;margin-right:2%;box-sizing:border-box}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" id="logo"><div class="ic">監</div><div>カントクワリ<small>試験監督を公平に自動割り当て</small></div></div>
+    <div class="hdr-r" id="hdrR"></div>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="main"></main>
+  <footer class="small muted">データはこの端末（ブラウザ）の中だけに保存され、どこにも送信されません。ときどき「バックアップ」から書き出しを。</footer>
+</div>
+<div id="print"></div>
+<dialog id="dlg"></dialog>
+<div id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide"></button></div>
+<script>
+'use strict';
+/* ===== 共通の道具（_app-shell/base.js から入れたもの） ===== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const pad2=n=>String(n).padStart(2,'0');
+const WD='日月火水木金土';
+const ymd=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const parseD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const jpD=s=>{if(!s)return '';const d=parseD(s);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};
+let toastT;
+function toast(msg,btn,fn){const t=$('#toast');$('#toastMsg').textContent=msg;const b=$('#toastBtn');
+  if(btn){b.textContent=btn;b.classList.remove('hide');b.onclick=()=>{t.classList.remove('on');fn&&fn()}}else b.classList.add('hide');
+  t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),btn?6000:2200)}
+function download(name,text,type='application/json'){const blob=text instanceof Blob?text:new Blob([text],{type:type+';charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function csvCell(v){v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function downloadCSV(name,rows){download(name,'﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv')}
+function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept||'';
+  i.onchange=()=>{const f=i.files[0];if(!f)return res(null);const r=new FileReader();r.onload=()=>res({name:f.name,text:r.result});r.readAsText(f)};i.click()})}
+/* ダイアログ：html を出して、ボタンの data-v を返す */
+function dialogOpen(title,body,buttons=[['閉じる','ghost','close']],onOpen){
+  return new Promise(res=>{const d=$('#dlg');
+    d.innerHTML=`<div class="dlg-h">${title}</div><div class="dlg-b">${body}</div><div class="dlg-f">${buttons.map(([t,c,v])=>`<button class="btn ${c}" data-v="${v}">${t}</button>`).join('')}</div>`;
+    d.onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.parentElement.classList.contains('dlg-f')){const v=b.dataset.v;const data={};$$('[name]',d).forEach(el=>data[el.name]=el.type==='checkbox'?el.checked:el.value);d.close();res({v,data})}};
+    d.oncancel=()=>res({v:'close',data:{}});
+    d.showModal();onOpen&&onOpen(d)})}
+async function confirmBox(msg,ok='OK',cls='main'){const r=await dialogOpen('確認',`<div style="white-space:pre-wrap;font-weight:700">${esc(msg)}</div>`,[['やめる','ghost','no'],[ok,cls,'yes']]);return r.v==='yes'}
+/* 印刷：#print に html を入れて印刷 */
+function printHTML(html,page='A4 portrait',margin='10mm'){
+  $('#print').innerHTML=html;let st=$('#pagecss');if(!st){st=document.createElement('style');st.id='pagecss';document.head.appendChild(st)}
+  st.textContent=`@page{size:${page};margin:${margin}}`;setTimeout(()=>window.print(),80)}
+/* 名簿の貼り付けを1行1人に（番号・タブ・カンマ区切りでもOK） */
+function parseRoster(text){return String(text||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map((l,i)=>{
+  const cells=l.split(/\t|,|，/).map(s=>s.trim()).filter(Boolean);let no='',name=cells[0]||'';
+  if(cells.length>=2&&/^\d+$/.test(cells[0])){no=cells[0];name=cells[1]}else{const m=l.match(/^(\d+)[\s.．、:：]+(.+)$/);if(m){no=m[1];name=m[2].trim()}}
+  return {no:no||String(i+1),name}}).filter(r=>r.name)}
+function registerSW(){if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+/* ===== このアプリ ===== */
+const KEY='kantoku-wari.v1';
+const TODAY=()=>ymd(new Date());
+function defaults(){const d=new Date();d.setDate(d.getDate()+14);const days=[0,1,2].map(i=>{const x=new Date(d);x.setDate(d.getDate()+i);return {id:uid(),date:ymd(x),periods:[{id:uid(),label:'1',subj:{}},{id:uid(),label:'2',subj:{}},{id:uid(),label:'3',subj:{}}]}});
+  return {v:1,title:'定期テスト',grades:[{g:'1年',n:3},{g:'2年',n:3},{g:'3年',n:3}],days,teachers:[],asg:{},per:1,
+    rule:{ownSubj:true,maxRow:2,ownGrade:false,homeroomFirst:false},tab:'exam'}}
+let S=defaults();
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1)S={...defaults(),...j,rule:{...defaults().rule,...(j.rule||{})}}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした')}}
+function classes(){const out=[];S.grades.forEach(g=>{for(let i=1;i<=+g.n;i++)out.push({id:g.g+'-'+i,g:g.g,name:`${g.g.replace('年','')}-${i}`})});return out}
+function periods(){return S.days.slice().sort((a,b)=>a.date<b.date?-1:1).flatMap(d=>d.periods.map((p,i)=>({...p,day:d.id,date:d.date,idx:i})))}
+const pkey=(p,c,k=0)=>`${p.id}|${c.id}|${k}`;
+const tById=id=>S.teachers.find(t=>t.id===id);
+/* その時間に、その先生が監督できるか */
+function canDo(t,p,c){if(!t)return false;if((t.ng||[]).includes(p.id))return false;
+  if(S.rule.ownSubj&&t.subj){const sj=Object.values(p.subj||{}).filter(Boolean);if(c){const s=(p.subj||{})[c.g];if(s&&normalize(s).includes(normalize(t.subj)))return false}else if(sj.some(s=>normalize(s).includes(normalize(t.subj))))return false}
+  return true}
+const normalize=s=>String(s||'').replace(/\s/g,'');
+/* その時間に別の学年で自分の教科のテストがあるか（質問まわりで動けないとき用：ここでは同学年のみ外す） */
+
+/* ===== 割り当て ===== */
+function hungarian(a,n,m){const INF=1e15;const u=Array(n+1).fill(0),v=Array(m+1).fill(0),p=Array(m+1).fill(0),way=Array(m+1).fill(0);
+  for(let i=1;i<=n;i++){p[0]=i;let j0=0;const minv=Array(m+1).fill(INF),used=Array(m+1).fill(false);
+    do{used[j0]=true;const i0=p[j0];let delta=INF,j1=0;for(let j=1;j<=m;j++)if(!used[j]){const cur=a[i0][j]-u[i0]-v[j];if(cur<minv[j]){minv[j]=cur;way[j]=j0}if(minv[j]<delta){delta=minv[j];j1=j}}
+      for(let j=0;j<=m;j++)if(used[j]){u[p[j]]+=delta;v[j]-=delta}else minv[j]-=delta;j0=j1}while(p[j0]!==0);
+    do{const j1=way[j0];p[j0]=p[j1];j0=j1}while(j0)}
+  const res=Array(n+1).fill(0);for(let j=1;j<=m;j++)if(p[j])res[p[j]]=j;return res}
+function loadsExcept(asg,pid){const L={},C={};for(const [k,tid] of Object.entries(asg)){if(!tid)continue;const [p,c]=k.split('|');if(p===pid)continue;L[tid]=(L[tid]||0)+1;C[tid+'|'+c]=(C[tid+'|'+c]||0)+1}return {L,C}}
+function rowLen(asg,tid,p,ps){/* p の前後で続けて監督している数 */const same=ps.filter(x=>x.day===p.day);const busy=x=>Object.entries(asg).some(([k,v])=>v===tid&&k.startsWith(x.id+'|'));
+  let n=0;for(let i=p.idx-1;i>=0&&same[i]&&busy(same[i]);i--)n++;for(let i=p.idx+1;i<same.length&&busy(same[i]);i++)n++;return n}
+function solvePeriod(asg,p,ps,locked){const cs=classes();const slots=[];cs.forEach(c=>{for(let k=0;k<S.per;k++){const key=pkey(p,c,k);if(!locked[key])slots.push({c,k,key});else{}}});
+  const lockedT=new Set(Object.entries(asg).filter(([k,v])=>k.startsWith(p.id+'|')&&locked[k]).map(([,v])=>v));
+  slots.forEach(s=>delete asg[s.key]);const {L,C}=loadsExcept(asg,p.id);const T=S.teachers.filter(t=>!lockedT.has(t.id));
+  const n=slots.length,m=T.length+n;if(!n)return;const BIG=1e7;const avg=(S.per*cs.length*ps.length)/Math.max(1,S.teachers.length);
+  const a=[[]];slots.forEach(s=>{const row=[0];T.forEach(t=>{if(!canDo(t,p,s.c)){row.push(BIG);return}const l=L[t.id]||0;const cap=t.max?+t.max:null;
+      let c=((l+1)**2-l**2)*100;if(cap!=null&&l>=cap)c+=5e5;c+=(C[t.id+'|'+s.c.id]||0)*60;
+      const r=rowLen(asg,t.id,p,ps);if(r>=S.rule.maxRow)c+=4000;else c+=r*15;
+      if(S.rule.ownGrade&&t.grade&&t.grade!==s.c.g)c+=40;
+      if(S.rule.homeroomFirst&&t.home===s.c.id&&p.idx===0)c-=300;
+      c+=Math.random()*5;row.push(c)});for(let k=0;k<n;k++)row.push(BIG/2);a.push(row)});
+  const r=hungarian(a,n,m);slots.forEach((s,i)=>{const j=r[i+1];if(j>=1&&j<=T.length&&a[i+1][j]<BIG/2)asg[s.key]=T[j-1].id})}
+function score(asg){const ps=periods();const {L}=loadsExcept(asg,'');const v=S.teachers.map(t=>L[t.id]||0);const mean=sum(v)/Math.max(1,v.length);
+  let sc=sum(v.map(x=>(x-mean)**2))*10;let miss=0;ps.forEach(p=>classes().forEach(c=>{for(let k=0;k<S.per;k++)if(!asg[pkey(p,c,k)])miss++}));sc+=miss*1e5;
+  const C={};Object.entries(asg).forEach(([k,t])=>{const c=k.split('|')[1];C[t+'|'+c]=(C[t+'|'+c]||0)+1});sc+=sum(Object.values(C).map(x=>x>1?(x-1)*5:0));
+  ps.forEach(p=>S.teachers.forEach(t=>{if(Object.entries(asg).some(([k,v])=>v===t.id&&k.startsWith(p.id+'|'))){const r=rowLen(asg,t.id,p,ps);if(r>=S.rule.maxRow)sc+=50}}));return sc}
+function solveAll(){const ps=periods();const locked=S.locks||{};let best=null,bs=Infinity;
+  for(let trial=0;trial<12;trial++){const asg={};Object.entries(S.asg).forEach(([k,v])=>{if(locked[k])asg[k]=v});
+    const order=trial===0?ps:ps.slice().sort(()=>Math.random()-.5);
+    for(let round=0;round<3;round++)order.forEach(p=>solvePeriod(asg,p,ps,locked));
+    const sc=score(asg);if(sc<bs){bs=sc;best=asg}}
+  S.asg=best;}
+
+/* ===== 画面 ===== */
+const TABS=[['exam','① テストの時間割'],['tch','② 先生と都合'],['res','③ 監督表'],['each','④ 先生ごと'],['data','バックアップ']];
+function render(){$('#tabs').innerHTML=TABS.map(([k,x])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}">${x}</button>`).join('');
+  const need=periods().length*classes().length*S.per;$('#hdrR').innerHTML=`<span class="badge on">監督 ${need} コマ ／ 先生 ${S.teachers.length} 人</span>`;
+  $('#main').innerHTML=({exam:vExam,tch:vTch,res:vRes,each:vEach,data:vData}[S.tab])()}
+function vExam(){const gs=S.grades;return `<div class="card"><h2>テスト</h2><div class="row"><label class="fld"><span>名前</span><input class="inp w12" data-set="title" value="${esc(S.title)}"></label>
+  <label class="fld"><span>1クラスの監督の人数</span><input type="number" min="1" max="3" class="inp w4" data-set="per" value="${S.per}"></label></div>
+  <div class="lbl">学年とクラスの数</div><div class="row">${gs.map((g,i)=>`<span class="chip"><input class="inp" style="width:4em;padding:2px 6px" data-gset="g" data-i="${i}" value="${esc(g.g)}"><input type="number" min="0" class="inp w4" style="padding:2px 6px" data-gset="n" data-i="${i}" value="${g.n}">クラス<button class="xbtn" data-act="delG" data-i="${i}">×</button></span>`).join('')}<button class="btn sm" data-act="addG">＋ 学年</button></div></div>
+  <div class="card"><h2>テストの時間割<span class="sub">学年ごとの教科（自分の教科のテスト中は監督から外すのに使います）</span><span class="r"><button class="btn sm main" data-act="addDay">＋ 日</button></span></h2>
+  <div class="tblw"><table class="mg"><thead><tr><th>日</th><th>時限</th>${gs.map(g=>`<th>${esc(g.g)}</th>`).join('')}<th></th></tr></thead><tbody>
+  ${S.days.slice().sort((a,b)=>a.date<b.date?-1:1).map(d=>d.periods.map((p,i)=>`<tr>${i===0?`<td class="k" rowspan="${d.periods.length+1}"><input type="date" class="inp" style="width:9.6em" data-dset="date" data-d="${d.id}" value="${d.date}"><br><button class="btn sm ghost" data-act="delDay" data-d="${d.id}" style="margin-top:4px">この日を消す</button></td>`:''}
+    <td><input class="inp" style="width:3.5em" data-pset="label" data-d="${d.id}" data-p="${p.id}" value="${esc(p.label)}"></td>${gs.map(g=>`<td><input class="inp" data-psub="${g.g}" data-d="${d.id}" data-p="${p.id}" value="${esc((p.subj||{})[g.g]||'')}" placeholder="教科"></td>`).join('')}
+    <td><button class="xbtn" data-act="delP" data-d="${d.id}" data-p="${p.id}">×</button></td></tr>`).join('')+`<tr><td colspan="${gs.length+2}" style="text-align:left"><button class="btn sm ghost" data-act="addP" data-d="${d.id}">＋ 時限</button></td></tr>`).join('')}
+  </tbody></table></div></div>`}
+function vTch(){const ps=periods();return `<div class="card"><h2>先生<span class="r"><button class="btn sm main" data-act="pasteT">名簿を貼り付け</button><button class="btn sm" data-act="addT">＋ 1人</button></span></h2>
+  <div class="note">赤いマスは「監督できない時間」（出張・時間割上の都合など）。教科を入れると、その教科のテスト中は監督から外れます。</div>
+  ${S.teachers.length?`<div class="tlist">${S.teachers.map(t=>`<div class="t"><input class="inp w9 b" data-tset="name" data-t="${t.id}" value="${esc(t.name)}"><input class="inp w6" data-tset="subj" data-t="${t.id}" value="${esc(t.subj||'')}" placeholder="教科">
+    <select class="inp" data-tset="grade" data-t="${t.id}"><option value="">学年なし</option>${S.grades.map(g=>`<option ${t.grade===g.g?'selected':''}>${esc(g.g)}</option>`).join('')}</select>
+    <select class="inp" data-tset="home" data-t="${t.id}"><option value="">担任なし</option>${classes().map(c=>`<option value="${c.id}" ${t.home===c.id?'selected':''}>${c.name} 担任</option>`).join('')}</select>
+    <label class="small b">上限 <input type="number" min="0" class="inp w4" data-tset="max" data-t="${t.id}" value="${t.max??''}" placeholder="なし"></label>
+    <span class="ng" style="grid-template-columns:repeat(${ps.length},28px)">${ps.map(p=>`<span class="h">${jpD(p.date).replace(/\(.\)/,'')}<br>${esc(p.label)}</span>`).join('')}${ps.map(p=>`<button class="${(t.ng||[]).includes(p.id)?'on':''}" data-act="ng" data-t="${t.id}" data-p="${p.id}">${(t.ng||[]).includes(p.id)?'×':''}</button>`).join('')}</span>
+    <button class="xbtn" data-act="delT" data-t="${t.id}">×</button></div>`).join('')}</div>`:'<div class="empty">先生の名前を貼り付けてください（1行に「名前 教科」）</div>'}</div>
+  <div class="card"><h2>決まり</h2><div class="row" style="gap:16px">
+    <label class="ck"><input type="checkbox" data-rule="ownSubj" ${S.rule.ownSubj?'checked':''}>自分の教科のテスト中は、その学年の監督をしない</label>
+    <label class="ck"><input type="checkbox" data-rule="ownGrade" ${S.rule.ownGrade?'checked':''}>なるべく自分の学年を監督する</label>
+    <label class="ck"><input type="checkbox" data-rule="homeroomFirst" ${S.rule.homeroomFirst?'checked':''}>担任は各日の1時限目に自分のクラス</label>
+    <label class="small b">続けて監督するのは <input type="number" min="1" max="6" class="inp w4" data-rule="maxRow" value="${S.rule.maxRow}"> 時限まで</label></div></div>`}
+function vRes(){const ps=periods(),cs=classes();const {L}=loadsExcept(S.asg,'');
+  return `<div class="card"><h2>監督表<span class="r"><button class="btn main" data-act="solve">✨ 自動で割り当て</button><button class="btn sm" data-act="printRes">印刷</button><button class="btn sm ghost" data-act="csv">CSV</button></span></h2>
+  ${!S.teachers.length?'<div class="warnbox">先に「② 先生と都合」で先生を入れてください</div>':''}
+  <p class="small muted">名前を選び直すと手で直せます（赤いマスは決まりに合わない割り当て）。🔒 をつけたマスは自動でも動きません。</p>
+  <div class="tblw"><table class="mg"><thead><tr><th>日</th><th>時限</th>${cs.map(c=>`<th>${c.name}</th>`).join('')}</tr></thead><tbody>
+  ${ps.map(p=>`<tr><td class="k">${p.idx===0?jpD(p.date):''}</td><td>${esc(p.label)}</td>${cs.map(c=>[...Array(S.per)].map((_,k)=>{const key=pkey(p,c,k);const tid=S.asg[key];const t=tById(tid);const bad=t&&!canDo(t,p,c);
+    return `<td class="${bad?'bad':''}"><div class="sub">${esc((p.subj||{})[c.g]||'')}</div><select data-cell="${key}"><option value="">—</option>${S.teachers.map(x=>`<option value="${x.id}" ${x.id===tid?'selected':''}>${esc(x.name)}${canDo(x,p,c)?'':' ×'}</option>`).join('')}</select><button class="lockb" data-act="lock" data-k="${key}" style="opacity:${(S.locks||{})[key]?1:.25}">🔒</button></td>`}).join('')).join('')}</tr>`).join('')}
+  </tbody></table></div></div>
+  <div class="card"><h2>先生ごとの回数</h2><div class="row">${S.teachers.slice().sort((a,b)=>(L[b.id]||0)-(L[a.id]||0)).map(t=>`<span class="chip">${esc(t.name)} <span class="cnt">${L[t.id]||0}</span></span>`).join('')}</div></div>`}
+function teacherDuties(t){const ps=periods();const cs=classes();const out=[];ps.forEach(p=>cs.forEach(c=>{for(let k=0;k<S.per;k++)if(S.asg[pkey(p,c,k)]===t.id)out.push({p,c})}));return out}
+function vEach(){return `<div class="card"><h2>先生ごとの監督<span class="r"><button class="btn sm main" data-act="printEach">先生ごとに印刷（配る用）</button></span></h2>
+  ${S.teachers.map(t=>{const du=teacherDuties(t);return `<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(t.name)}</b> <span class="cnt">${du.length}</span>　<span class="small">${du.map(x=>`${jpD(x.p.date)} ${esc(x.p.label)}限 ${x.c.name}（${esc((x.p.subj||{})[x.c.g]||'')}）`).join('、')||'<span class="muted">なし</span>'}</span></div>`}).join('')||'<div class="empty">先生がいません</div>'}</div>`}
+function vData(){return `<div class="card"><h2>バックアップ</h2><div class="row"><button class="btn main" data-act="export">書き出す</button><button class="btn" data-act="import">読み込む</button><button class="btn warn" data-act="clearAsg">監督表だけ消す</button></div>
+  <p class="small muted">次のテストでは、先生の名簿はそのままに、時間割と「監督できない時間」を入れ直すだけで使えます。</p></div>`}
+
+/* ===== 操作 ===== */
+const findP=(d,p)=>S.days.find(x=>x.id===d).periods.find(x=>x.id===p);
+const ACT={
+  addG(){S.grades.push({g:`${S.grades.length+1}年`,n:3});save();render()},
+  delG(e){S.grades.splice(+e.dataset.i,1);save();render()},
+  addDay(){const l=S.days[S.days.length-1];const d=l?parseD(l.date):new Date();d.setDate(d.getDate()+1);S.days.push({id:uid(),date:ymd(d),periods:[1,2,3].map(n=>({id:uid(),label:String(n),subj:{}}))});save();render()},
+  delDay(e){S.days=S.days.filter(d=>d.id!==e.dataset.d);save();render()},
+  addP(e){const d=S.days.find(x=>x.id===e.dataset.d);d.periods.push({id:uid(),label:String(d.periods.length+1),subj:{}});save();render()},
+  delP(e){const d=S.days.find(x=>x.id===e.dataset.d);d.periods=d.periods.filter(p=>p.id!==e.dataset.p);save();render()},
+  async pasteT(){const r=await dialogOpen('先生の名簿',`<p class="small">1行に1人。「名前　教科」（タブ・空白・カンマ区切り）。同じ名前の先生の都合は引きつがれます。</p><textarea class="inp" name="t" style="min-height:240px" placeholder="山田 太郎	数学&#10;佐藤 花子	国語">${esc(S.teachers.map(t=>t.name+'\t'+(t.subj||'')).join('\n'))}</textarea>`,[['やめる','ghost','no'],['保存','main','ok']]);
+    if(r.v!=='ok')return;S.teachers=r.data.t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const c=l.split(/\t|,|，/).map(x=>x.trim());let name=c[0],subj=c[1]||'';if(c.length===1){const m=l.match(/^(.+?)\s+(\S+)$/);if(m&&m[1].includes(' ')){name=m[1];subj=m[2]}}const o=S.teachers.find(t=>t.name===name);return {...(o||{id:uid(),ng:[]}),name,subj:subj||o?.subj||''}});save();render()},
+  addT(){S.teachers.push({id:uid(),name:'先生',subj:'',ng:[]});save();render()},
+  delT(e){S.teachers=S.teachers.filter(t=>t.id!==e.dataset.t);save();render()},
+  ng(e){const t=tById(e.dataset.t);t.ng=t.ng||[];t.ng=t.ng.includes(e.dataset.p)?t.ng.filter(x=>x!==e.dataset.p):[...t.ng,e.dataset.p];save();render()},
+  solve(){if(!S.teachers.length)return toast('先生がいません');solveAll();save();render();const ps=periods(),cs=classes();let miss=0;ps.forEach(p=>cs.forEach(c=>{for(let k=0;k<S.per;k++)if(!S.asg[pkey(p,c,k)])miss++}));toast(miss?`${miss} コマ 入れられませんでした（先生が足りない時間があります）`:'割り当てました')},
+  lock(e){S.locks=S.locks||{};S.locks[e.dataset.k]=!S.locks[e.dataset.k];save();render()},
+  async clearAsg(){if(await confirmBox('監督表を消しますか？','消す','warn')){S.asg={};S.locks={};save();render()}},
+  printRes(){const ps=periods(),cs=classes();printHTML(`<h1>${esc(S.title)}　試験監督表</h1><table><tr><th>日</th><th>時限</th>${cs.map(c=>`<th>${c.name}</th>`).join('')}</tr>${ps.map(p=>`<tr><td>${p.idx===0?jpD(p.date):''}</td><td>${esc(p.label)}</td>${cs.map(c=>`<td><div style="font-size:8pt;color:#555">${esc((p.subj||{})[c.g]||'')}</div>${[...Array(S.per)].map((_,k)=>esc((tById(S.asg[pkey(p,c,k)])||{}).name||'')).join('<br>')}</td>`).join('')}</tr>`).join('')}</table>`,'A4 landscape','8mm')},
+  printEach(){printHTML(`<h1>${esc(S.title)}　試験監督（先生ごと）</h1>`+S.teachers.map(t=>{const du=teacherDuties(t);return `<div class="tcard"><b>${esc(t.name)} 先生</b>（${du.length} コマ）<br>${du.map(x=>`${jpD(x.p.date)} ${esc(x.p.label)}限　${x.c.name}　${esc((x.p.subj||{})[x.c.g]||'')}`).join('<br>')||'なし'}</div>`}).join(''))},
+  csv(){const ps=periods(),cs=classes();downloadCSV(`${S.title}_監督表.csv`,[['日付','時限',...cs.map(c=>c.name)],...ps.map(p=>[p.date,p.label,...cs.map(c=>[...Array(S.per)].map((_,k)=>(tById(S.asg[pkey(p,c,k)])||{}).name||'').join('・'))])])},
+  export(){download(`カントクワリ_${TODAY()}.json`,JSON.stringify(S))},
+  async import(){const f=await pickFile('.json');if(!f)return;try{const j=JSON.parse(f.text);if(j.v!==1||!j.days)throw 0;if(await confirmBox('今のデータを置きかえますか？','置きかえる')){S={...defaults(),...j};save();render()}}catch(e){toast('読み込めません')}}
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){S.tab=t.dataset.tab;save();render();return}
+  const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]&&!a.closest('dialog'))ACT[a.dataset.act](a)});
+document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
+  if(d.set)S[d.set]=el.type==='number'?Math.max(1,+el.value||1):el.value;
+  else if(d.gset){const g=S.grades[+d.i];const old=g.g;g[d.gset]=d.gset==='n'?Math.max(0,+el.value||0):el.value;if(d.gset==='g')S.days.forEach(x=>x.periods.forEach(p=>{if(p.subj&&old in p.subj){p.subj[el.value]=p.subj[old];delete p.subj[old]}}))}
+  else if(d.dset)S.days.find(x=>x.id===d.d)[d.dset]=el.value;
+  else if(d.pset)findP(d.d,d.p)[d.pset]=el.value;
+  else if(d.psub){const p=findP(d.d,d.p);p.subj=p.subj||{};p.subj[d.psub]=el.value;save();return}
+  else if(d.tset){const t=tById(d.t);t[d.tset]=d.tset==='max'?(el.value===''?null:+el.value):el.value}
+  else if(d.rule)S.rule[d.rule]=el.type==='checkbox'?el.checked:+el.value;
+  else if(d.cell){if(el.value)S.asg[d.cell]=el.value;else delete S.asg[d.cell]}
+  else return;save();render()});
+$('#logo').onclick=()=>{S.tab='res';render()};
+load();render();registerSW();
+</script>
+</body>
+</html>
